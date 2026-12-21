@@ -1,8 +1,8 @@
 class Tessel < Formula
   desc "Hyprland-style tiling window manager for macOS"
   homepage "https://github.com/bumblebottom/Tessel-tiling"
-  url "file:///private/tmp/claude-501/s/700428625861/scratchpad/tessel-2.0.0.tar.gz"
-  sha256 "7ec587736f0d9378af69fcd89aef38b9247565ce2275423de1f3c7fa2bc593eb"
+  url "https://github.com/bumblebottom/Tessel-tiling/archive/refs/tags/v2.0.0.tar.gz"
+  sha256 "5c42ecf241b0a6aea650c6fb487f91f2b53e16c1ae25ca476ceae9ef762d1e79"
   license "MIT"
   head "https://github.com/bumblebottom/Tessel-tiling.git", branch: "main"
 
@@ -15,14 +15,14 @@ class Tessel < Formula
     system ENV.cc, "-O2", "-o", bin/"lockscreen", "tools/lockscreen.c"
 
     # the launcher app `tessel setup` copies to /Applications
-    app = share/"tessel/Tessel.app/Contents"
+    app = pkgshare/"Tessel.app/Contents"
     (app/"MacOS").mkpath
     system ENV.cc, "-O2", "-framework", "ApplicationServices",
            "-o", app/"MacOS/tessel", "launcher/launcher.c"
     cp "Info.plist", app/"Info.plist"
 
-    (share/"tessel").install "io.github.bumblebottom.tessel.plist", "config/tesselrc.example"
-    (share/"tessel/contrib").install Dir["contrib/*"]
+    pkgshare.install "io.github.bumblebottom.tessel.plist", "config/tesselrc.example"
+    (pkgshare/"contrib").install Dir["contrib/*"]
   end
 
   def caveats
