@@ -1,8 +1,8 @@
 class Tessel < Formula
   desc "Hyprland-style tiling window manager for macOS"
   homepage "https://github.com/bumblebottom/Tessel-tiling"
-  url "https://github.com/bumblebottom/Tessel-tiling/archive/refs/tags/v2.0.0.tar.gz"
-  sha256 "5c42ecf241b0a6aea650c6fb487f91f2b53e16c1ae25ca476ceae9ef762d1e79"
+  url "https://github.com/bumblebottom/Tessel-tiling/archive/refs/tags/v2.1.0.tar.gz"
+  sha256 "c1d8c44d2ca2d04cef92923f6521228748a572faefc9db0a6afbbd0476fd8592"
   license "MIT"
   head "https://github.com/bumblebottom/Tessel-tiling.git", branch: "main"
 
@@ -21,13 +21,21 @@ class Tessel < Formula
            "-o", app/"MacOS/tessel", "launcher/launcher.c"
     cp "Info.plist", app/"Info.plist"
 
-    pkgshare.install "io.github.bumblebottom.tessel.plist", "config/tesselrc.example"
+    # TesselBar: workspace numbers and the layout icon in the menu bar
+    bar = pkgshare/"TesselBar.app/Contents"
+    (bar/"MacOS").mkpath
+    system "swiftc", "-O", "bar/main.swift", "-o", bar/"MacOS/TesselBar"
+    cp "bar/Info.plist", bar/"Info.plist"
+
+    pkgshare.install "io.github.bumblebottom.tessel.plist", "io.github.bumblebottom.tessel.bar.plist",
+                     "config/tesselrc.example"
     (pkgshare/"contrib").install Dir["contrib/*"]
   end
 
   def caveats
     <<~EOS
-      Finish the install (puts Tessel.app in /Applications and starts tessel at login):
+      Finish the install (puts Tessel.app and TesselBar.app in /Applications and starts
+      them at login):
         tessel setup
 
       Then allow Tessel in System Settings > Privacy & Security > Accessibility,
