@@ -36,7 +36,6 @@ jobs:
           mkdir -p "$taps"
           rm -rf "$taps/homebrew-tap"
           ln -s "$GITHUB_WORKSPACE" "$taps/homebrew-tap"
-          brew tap felixkratz/formulae # tessel depends on borders from here
       - name: Build the bottle
         run: |
           set -euo pipefail

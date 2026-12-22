@@ -7,3 +7,6 @@ Hyprland-style tiling for macOS.
 brew install bumblebottom/tap/tessel
 tessel setup
 ```
+
+Optional, for window borders: `brew install felixkratz/formulae/borders`, then
+`brew services start borders`.

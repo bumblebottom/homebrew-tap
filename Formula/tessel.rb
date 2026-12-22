@@ -7,7 +7,6 @@ class Tessel < Formula
   head "https://github.com/bumblebottom/Tessel-tiling.git", branch: "main"
 
   depends_on "rust" => :build
-  depends_on "felixkratz/formulae/borders"
   depends_on :macos
 
   def install
@@ -41,7 +40,8 @@ class Tessel < Formula
       Then allow Tessel in System Settings > Privacy & Security > Accessibility,
       and run `tessel tour` for a walk-through.
 
-      Window borders come from JankyBorders, installed with tessel:
+      Optional, for window borders (JankyBorders):
+        brew install felixkratz/formulae/borders
         brew services start borders
 
       After `brew upgrade tessel`, run `tessel setup` again to restart the new version.
