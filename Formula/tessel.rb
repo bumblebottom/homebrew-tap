@@ -1,8 +1,8 @@
 class Tessel < Formula
   desc "Hyprland-style tiling window manager for macOS"
   homepage "https://github.com/bumblebottom/Tessel-tiling"
-  url "https://github.com/bumblebottom/Tessel-tiling/archive/refs/tags/v2.1.2.tar.gz"
-  sha256 "7fe054619a3bd558c32989dc53a54c561366892ef1f94e8ea96cd365afd24be8"
+  url "https://github.com/bumblebottom/Tessel-tiling/archive/refs/tags/v2.2.0.tar.gz"
+  sha256 "4834a2c67446a5b9d02c39ee0e2a23acc44487fd042f42509f5ffd2822198782"
   license "MIT"
   head "https://github.com/bumblebottom/Tessel-tiling.git", branch: "main"
 
