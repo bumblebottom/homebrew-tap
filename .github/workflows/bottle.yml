@@ -27,8 +27,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Use this checkout as the tap
         run: |
+          set -euo pipefail
           taps="$(brew --repository)/Library/Taps/bumblebottom"
           mkdir -p "$taps"
           rm -rf "$taps/homebrew-tap"
@@ -41,26 +44,31 @@ jobs:
           version=$(brew info --json=v2 bumblebottom/tap/tessel | ruby -rjson -e 'puts JSON.parse(STDIN.read)["formulae"][0]["versions"]["stable"]')
           test -n "$version"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/bottles" && cd "$RUNNER_TEMP/bottles"
+          rm -rf "$RUNNER_TEMP/bottles" && mkdir -p "$RUNNER_TEMP/bottles" && cd "$RUNNER_TEMP/bottles"
           brew bottle --json --root-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/tessel-${version}" bumblebottom/tap/tessel
           # brew writes tessel--<version>...; the download URL has one dash
           shopt -s nullglob
           for f in *--*.bottle*.tar.gz; do mv "$f" "${f/--/-}"; done
+          bottles=( *.bottle*.tar.gz )
+          jsons=( *.bottle*.json )
+          test "${#bottles[@]}" -gt 0
+          test "${#jsons[@]}" -gt 0
           ls -l
-      - name: Attach it to the release
-        run: |
-          set -euo pipefail
-          tag="tessel-${VERSION}"
-          gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" --title "tessel ${VERSION} bottles" --notes "Homebrew bottles for tessel ${VERSION}."
-          gh release upload "$tag" "$RUNNER_TEMP/bottles"/*.bottle*.tar.gz --clobber
-      - name: Add the bottle to the formula
+      - name: Publish the bottle and update the formula
         run: |
           set -euo pipefail
           brew bottle --merge --write --no-commit "$RUNNER_TEMP/bottles"/*.json
+          if git diff --quiet Formula/tessel.rb; then
+            echo "formula already has this bottle"
+            exit 0
+          fi
+          tag="tessel-${VERSION}"
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --target "$GITHUB_SHA" --title "tessel ${VERSION} bottles" --notes "Homebrew bottles for tessel ${VERSION}."
+          gh release upload "$tag" "$RUNNER_TEMP/bottles"/*.bottle*.tar.gz --clobber
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/tessel.rb
-          if git diff --cached --quiet; then echo "formula already has this bottle"; exit 0; fi
           git commit -m "tessel ${VERSION}: bottle [bottle]"
+          git pull --rebase
           git push
