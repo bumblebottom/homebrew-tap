@@ -1,0 +1,64 @@
+# Builds ready-made packages ("bottles") so `brew install bumblebottom/tap/tessel` downloads
+# tessel instead of compiling it (no Rust toolchain needed). Runs when a formula changes on
+# main, or by hand from the Actions tab: builds it on Apple Silicon, attaches the bottle to
+# a release of this repo (tessel-<version>), and commits the formula's bottle block.
+# Homebrew pours a bottle built on an older macOS on newer versions too; Intel Macs build
+# from source as before.
+name: bottle
+on:
+  push:
+    branches: [main]
+    paths: ['Formula/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bottle
+  cancel-in-progress: false
+jobs:
+  bottle:
+    # the commit this job makes itself doesn't start another run
+    if: ${{ !contains(github.event.head_commit.message, '[bottle]') }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      HOMEBREW_NO_INSTALL_FROM_API: 1
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ENV_HINTS: 1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use this checkout as the tap
+        run: |
+          taps="$(brew --repository)/Library/Taps/bumblebottom"
+          mkdir -p "$taps"
+          rm -rf "$taps/homebrew-tap"
+          ln -s "$GITHUB_WORKSPACE" "$taps/homebrew-tap"
+      - name: Build the bottle
+        run: |
+          brew install --build-bottle bumblebottom/tap/tessel
+          brew test bumblebottom/tap/tessel
+          version=$(brew info --json=v2 bumblebottom/tap/tessel | ruby -rjson -e 'puts JSON.parse(STDIN.read)["formulae"][0]["versions"]["stable"]')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p bottles && cd bottles
+          brew bottle --json --root-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/tessel-${version}" bumblebottom/tap/tessel
+          # brew writes tessel--<version>...; the download URL has one dash
+          for f in *--*.bottle.tar.gz; do mv "$f" "${f/--/-}"; done
+          ls -l
+      - name: Attach it to the release
+        run: |
+          tag="tessel-${VERSION}"
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --title "tessel ${VERSION} bottles" --notes "Homebrew bottles for tessel ${VERSION}."
+          gh release upload "$tag" bottles/*.bottle.tar.gz --clobber
+      - name: Add the bottle to the formula
+        run: |
+          cd bottles
+          brew bottle --merge --write --no-commit ./*.json
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula
+          if git diff --cached --quiet; then echo "formula already has this bottle"; exit 0; fi
+          git commit -m "tessel ${VERSION}: bottle [bottle]"
+          git push
