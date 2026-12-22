@@ -19,7 +19,7 @@ jobs:
   bottle:
     # the commit this job makes itself doesn't start another run
     if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[bottle]') }}
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 40
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
