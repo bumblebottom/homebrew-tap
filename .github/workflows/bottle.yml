@@ -8,7 +8,7 @@ name: bottle
 on:
   push:
     branches: [main]
-    paths: ['Formula/**']
+    paths: ['Formula/tessel.rb']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   bottle:
     # the commit this job makes itself doesn't start another run
-    if: ${{ !contains(github.event.head_commit.message, '[bottle]') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[bottle]') }}
     runs-on: macos-latest
     timeout-minutes: 40
     env:
@@ -35,29 +35,32 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" "$taps/homebrew-tap"
       - name: Build the bottle
         run: |
+          set -euo pipefail
           brew install --build-bottle bumblebottom/tap/tessel
           brew test bumblebottom/tap/tessel
           version=$(brew info --json=v2 bumblebottom/tap/tessel | ruby -rjson -e 'puts JSON.parse(STDIN.read)["formulae"][0]["versions"]["stable"]')
+          test -n "$version"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          mkdir -p bottles && cd bottles
+          mkdir -p "$RUNNER_TEMP/bottles" && cd "$RUNNER_TEMP/bottles"
           brew bottle --json --root-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/tessel-${version}" bumblebottom/tap/tessel
           # brew writes tessel--<version>...; the download URL has one dash
-          for f in *--*.bottle.tar.gz; do mv "$f" "${f/--/-}"; done
+          shopt -s nullglob
+          for f in *--*.bottle*.tar.gz; do mv "$f" "${f/--/-}"; done
           ls -l
       - name: Attach it to the release
         run: |
+          set -euo pipefail
           tag="tessel-${VERSION}"
           gh release view "$tag" >/dev/null 2>&1 ||
             gh release create "$tag" --title "tessel ${VERSION} bottles" --notes "Homebrew bottles for tessel ${VERSION}."
-          gh release upload "$tag" bottles/*.bottle.tar.gz --clobber
+          gh release upload "$tag" "$RUNNER_TEMP/bottles"/*.bottle*.tar.gz --clobber
       - name: Add the bottle to the formula
         run: |
-          cd bottles
-          brew bottle --merge --write --no-commit ./*.json
-          cd ..
+          set -euo pipefail
+          brew bottle --merge --write --no-commit "$RUNNER_TEMP/bottles"/*.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula
+          git add Formula/tessel.rb
           if git diff --cached --quiet; then echo "formula already has this bottle"; exit 0; fi
           git commit -m "tessel ${VERSION}: bottle [bottle]"
           git push
