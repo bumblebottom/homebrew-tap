@@ -6,6 +6,11 @@ class Tessel < Formula
   license "MIT"
   head "https://github.com/bumblebottom/Tessel-tiling.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/bumblebottom/homebrew-tap/releases/download/tessel-2.2.2"
+    sha256 arm64_sequoia: "3a7e9a62c737baf7f62a63b7fccbfd5bfe1d3ced38afed38f47e63d0188a4737"
+  end
+
   depends_on "rust" => :build
   depends_on :macos
 
